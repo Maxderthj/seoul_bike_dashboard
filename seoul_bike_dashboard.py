@@ -33,10 +33,20 @@ def _():
 def _(mo, pd):
     ## Partially written by AI
     # Deployed copy only: in the browser the UCI server blocks this download (CORS),
-    # so the app reads the same file from its own public folder
+    # so the app reads the same file from its own public folder.
+    # GitHub Pages sends the file gzip-compressed. The browser already unpacks it, but pandas
+    # would unpack it a second time, so online the bytes are fetched first and handed to pandas.
+    import io as _io
+    import urllib.request as _request
+
     url = "https://archive.ics.uci.edu/static/public/560/data.csv"
 
-    df = pd.read_csv(str(mo.notebook_location() / "public" / "data.csv"))
+    _data_file = mo.notebook_location() / "public" / "data.csv"
+    if str(_data_file).startswith(("http://", "https://")):
+        with _request.urlopen(str(_data_file)) as _response:
+            df = pd.read_csv(_io.BytesIO(_response.read()))
+    else:
+        df = pd.read_csv(_data_file)
     return (df,)
 
 
